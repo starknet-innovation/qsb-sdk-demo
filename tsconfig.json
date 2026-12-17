@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022", "module": "NodeNext", "strict": true, "noEmit": true,
-    "types": ["node"], "lib": ["ES2022", "DOM"]
+    "allowImportingTsExtensions": true, "types": ["node"], "lib": ["ES2022", "DOM"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "kms/*.ts", "test/*.ts"]
 }

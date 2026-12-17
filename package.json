@@ -9,7 +9,6 @@
     "@scure/btc-signer": "^2.4.1",
     "@starknet-innovation/qsb-custody": "https://github.com/starknet-innovation/qsb-custody/releases/download/v0.1.0-rc.1/starknet-innovation-qsb-custody-0.1.0-rc.1.tgz",
     "@starknet-innovation/qsb-sdk": "https://github.com/starknet-innovation/qsb-app/releases/download/sdk-v0.1.0-rc.1/starknet-innovation-qsb-sdk-0.1.0-rc.1.tgz",
-    "@starknetfoundation/krusty-kms-wasm": "^4.2.0",
     "bip322-js": "^4.0.0"
   },
   "devDependencies": {
@@ -18,12 +17,12 @@
     "typescript": "5.9"
   },
   "scripts": {
-    "demo": "QSB_NETWORK=mainnet tsx demo.ts",
-    "test": "tsc && npm run demo && QSB_NETWORK=mainnet tsx --test checks.test.ts",
+    "demo": "node --experimental-strip-types kms/run.ts",
+    "test": "tsc && npm run demo && QSB_NETWORK=mainnet tsx --test checks.test.ts && node --experimental-strip-types --experimental-test-module-mocks --test test/*.test.*",
     "quote": "QSB_NETWORK=mainnet tsx quote.ts",
-    "count": "node count.mjs"
+    "count": "node --experimental-strip-types count.mjs"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.19"
   }
 }

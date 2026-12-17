@@ -6,10 +6,9 @@ import { Verifier } from "bip322-js";
 import type { WithdrawalSigningRequest } from "@starknet-innovation/qsb-sdk";
 import { origin } from "./credentials.js";
 
-export function simulator(address: string, value: bigint) {
-  const source = new Transaction();
-  source.addInput({ txid: randomBytes(32), index: 0 });
-  source.addOutputAddress(address, value);
+export function simulator(address: string, raw: string) {
+  const source = Transaction.fromRaw(hex.decode(raw));
+  const value = source.getOutput(0).amount!;
   const id = crypto.randomUUID();
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + 180000).toISOString();

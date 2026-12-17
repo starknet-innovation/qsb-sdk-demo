@@ -1,10 +1,10 @@
-# QSB SDK reference wallet
+# QSB reference wallet for a Bitcoin custodian
 
-**226 nonblank lines** implement the wallet, its five providers and the runnable flow. The offline API simulator adds 92 lines. This is a standalone consumer of the [public QSB SDK prerelease](https://github.com/starknet-innovation/qsb-app/releases/tag/sdk-v0.1.0-rc.1) and [optional QSB custody adapter](https://github.com/starknet-innovation/qsb-custody) plus published npm dependencies. No sibling checkout, cloud account, GPU or wallet credentials are needed.
+**246 lines of new TypeScript run inside the demo KMS.** That includes 142 lines of PQB logic, 29 lines of one-time state and 75 lines connecting them to custody policy and a process boundary. A separate host runs the public [QSB SDK](https://github.com/starknet-innovation/qsb-app/releases/tag/sdk-v0.1.0-rc.1) and [custody adapter](https://github.com/starknet-innovation/qsb-custody/releases/tag/v0.1.0-rc.1). No Krusty, Rust, hardware or sibling repository is required.
 
-## Run it
+## Run locally
 
-Use Node.js 22.13+ and npm in a POSIX shell. Installation downloads both release tarballs from GitHub and packages from npm. The demo runs offline after installation. Node 22 may show an experimental SQLite warning.
+Use Node.js 22.19 or 24 and npm in a POSIX shell. Installation fetches two public GitHub release tarballs and npm packages. Node may warn about experimental SQLite, type stripping and test mocks.
 
 ```sh
 git clone https://github.com/starknet-innovation/qsb-sdk-demo.git
@@ -15,55 +15,58 @@ npm run count
 npm test
 ```
 
-**Disposable local simulation. Never send funds to this wallet.** The demo uses mainnet serialization with synthetic outpoints. Its payment key and backup encryption key exist only for this process. It removes its temporary SQLite files on exit.
+**Offline simulation with disposable keys. Never fund this wallet.** The demo uses mainnet serialization and synthetic outpoints. It verifies a local [BIP-322](https://bips.dev/322/) sign-in, registers a v1 vault, rejects a one-satoshi substitution and signs a simulated deposit. It then reopens the host journal and resumes the job. The SDK rejects a fake solution. A direct request bypassing the SDK also fails at the KMS without recording a disclosure. Both refusals are expected.
 
-1. Sign and verify a local BIP-322 challenge.
-2. Generate a Krusty PQB vault, encrypt its recovery phrase, restore it, and register its public descriptor with the simulator.
-3. Check and sign a PSBT for a simulated 200,000 sat deposit. The simulator returns a confirmation.
-4. Request a helper-free withdrawal, reopen the SQLite journal, resume the same intent and reject a conflicting claim.
-5. The simulator returns a deliberately invalid solution. The unmodified SDK rejects it before one-time authorization. **This rejection is the expected final step.**
+The optional `npm run quote` makes **live read-only** requests for public mainnet configuration and rates.
 
-`npm test` runs strict type checking, the demo and three tests. The tests check sign-in origin, pending deposit conflicts and missing recovery data. Witness assembly and device tests live in the custody package. No paid search, live submission, Bitcoin Core check or settlement occurs.
+## Review scope
 
-For a separate **live read-only** request, `npm run quote` uses [five lines](quote.ts) to query public mainnet configuration and rates. It needs no credentials.
+| Inside the KMS | Source | Nonblank lines |
+|---|---|---:|
+| Secret derivation, menu points and commitments | [derive.ts](kms/derive.ts) | 30 |
+| Ledger v1 layout, digest and serialization | [format.ts](kms/format.ts) | 49 |
+| Independent puzzle checks | [puzzles.ts](kms/puzzles.ts) | 27 |
+| Spend reconstruction, signature and disclosure | [authorize.ts](kms/authorize.ts) | 36 |
+| Atomic funding and disclosure record | [record.ts](kms/record.ts) | 29 |
+| Command handling and fixed approval policy | [service.ts](kms/service.ts) | 55 |
+| Parent process and IPC | [run.ts](kms/run.ts) | 20 |
+| **New integration** | | **246** |
+| Simulated Bitcoin wallet, including its deposit policy and sign-in | [bitcoin.ts](kms/bitcoin.ts) | 55 |
+| **All trusted demo source** | | **301** |
 
-## Which package does my team need?
+| Outside the KMS | Source | Nonblank lines |
+|---|---|---:|
+| Authentication | [credentials.ts](credentials.ts) | 27 |
+| Bitcoin signing client | [signer.ts](signer.ts) | 11 |
+| Public custody adapter and IPC client | [custody.ts](custody.ts) | 63 |
+| Host authorization journal | [journal.ts](journal.ts) | 19 |
+| Pending deposits | [pending.ts](pending.ts) | 22 |
+| SDK wiring | [wallet.ts](wallet.ts) | 29 |
+| Runnable flow and assertions | [demo.ts](demo.ts) | 80 |
+| **Host integration** | | **251** |
+| Offline API and chain simulator | [simulator.ts](simulator.ts) | 91 |
+| **All host demo source** | | **342** |
 
-| Existing custody | Integration |
-| --- | --- |
-| Your KMS already provides compatible PQB vault descriptors, recovery checks and signed transactions | Install only the [SDK](https://github.com/starknet-innovation/qsb-app/tree/sdk-v0.1.0-rc.1/sdk). Use your own `ExternalCustody` with [wallet.ts](wallet.ts). No Krusty or custody adapter dependency is required. |
-| You need a software PQB implementation | Use the SDK and the [custody adapter](https://github.com/starknet-innovation/qsb-custody) with a Krusty vault opener. This is the path run here. |
-| You hold PQB keys on a Ledger running the QSB app | Use the same adapter's `ledgerCustody` with the Ledger JS host and an existing device vault. The hardware backend handles v1 vaults. Krusty handles v0 vaults. |
+The two processes total **643 lines** from scratch. Excluding both simulators leaves **497**. These counts measure this implementation. A custodian should also review any changes needed in its existing Bitcoin signer, especially the vault script, change, fee and authentication checks in `bitcoin.ts`. If the KMS already provides equivalent policy, transport and atomic storage, the four PQB files are the 142-line starting point.
 
-Both adapter factories return `{ descriptor, custody }`. Choose the backend that created the vault and keep its journal. Your payment signer and authentication provider remain independent. [custody.ts](custody.ts) is the only module that imports Krusty. Its encrypted storage is disposable. [simulator.ts](simulator.ts) supplies the synthetic chain view for the demo.
+[The counter](count.mjs) counts physical nonblank lines including imports, types, comments and braces. Shared format code counts once inside. Tests (158), optional quote (5) and counting tool (58) are separate. Configuration, lockfile, fixtures, licenses and dependencies are excluded from source totals. The **4,696-byte [script template](kms/template.bin)** is trusted data and needs review too.
 
-## How much code would a wallet team write?
+### Dependencies inside custody
 
-Start with [wallet.ts](wallet.ts) for the SDK calls and [demo.ts](demo.ts) for provider wiring, example policy, error checks and restart handling.
+The counter traces static runtime imports of the simulated Bitcoin wallet, then the custody service. With this lockfile, both load the same 24 third-party JS files totaling **18,227 nonblank lines** across @scure/base, @scure/btc-signer, @noble/curves, @noble/hashes and micro-packed. It prints per-package versions, counts and incremental lines, and rejects unexpected packages. Node, its built-ins, OpenSSL, SQLite, build tooling and the OS are outside that metric. A custodian using different Bitcoin libraries must assess the primitives and dependencies it adds. Even when a module is already loaded, PQB can exercise new code paths.
 
-| Code | Lines |
-| --- | ---: |
-| [BIP-322 credentials](credentials.ts) | 27 |
-| [P2WPKH PSBT signer](signer.ts) | 33 |
-| [Atomic authorization journal](journal.ts) | 19 |
-| [Pending signed deposits](pending.ts) | 22 |
-| [Software adapter setup and disposable recovery](custody.ts) | 27 |
-| **Five providers** | **128** |
-| [SDK calls](wallet.ts) | 29 |
-| **Providers and SDK calls** | **157** |
-| [Runnable flow and checks](demo.ts) | 69 |
-| **Wallet including orchestration** | **226** |
-| [Local API simulator](simulator.ts) | 92 |
-| **Runnable offline demo** | **318** |
-| [Tests](checks.test.ts), [live quote](quote.ts) and [line counter](count.mjs) | 69 |
-| **All TypeScript and JavaScript** | **387** |
+## What the KMS decides
 
-`npm run count` counts nonblank physical lines including imports, types, comments and braces. Dependencies, docs, manifests, lockfile and compiler configuration are excluded. The 226-line total includes demo logging and assertions. A team with existing providers can start with the 29-line wrapper. The optional package supplies descriptor conversion, disclosure checks and witness assembly. Your own KMS adapter may require a different amount of code.
+The host can propose work over JSON IPC. The KMS owns the payment key, vault child entropy, policy and disclosure journal. It exposes public data, a constrained sign-in operation, deposit signing and withdrawal authorization. The host uses the adapter's Ledger v1 interface with a TypeScript implementation in place of a physical device.
 
-## What remains for production
+- The KMS derives the vault script independently. It accepts one specific funding input, a 200,000 sat vault output, 90,366 sat change to itself and a 9,634 sat fee. It records the funding txid before releasing the signed PSBT.
+- For withdrawal, the KMS reconstructs a single-input spend of output zero paying its own address 196,634 sat with a 3,366 sat fee. It checks the exact transaction, nonce bounds, selections and all three puzzle stages using its pinned template. Host approvals and journal contents cannot override the KMS policy through the command interface.
+- Before returning any one-time witness material it atomically records the Ledger disclosure digest binding the transaction and selections. Identical retries are allowed. A different digest or missing record fails closed.
 
-The example uses the Krusty WASM package's v0 PQB format, a single native SegWit payment input, one deposit with change, and a one-input withdrawal. Its simulator implements only the routes needed for this run. The signer is loopback-only. The consent and fee limits are examples for simulated funds. The demo declines withdrawal submission.
+## Production gaps and test coverage
 
-Production work includes independent backup and key protection, a rollback-resistant journal shared across devices, session renewal, wallet UI for exact payment review, real chain monitoring and reconciliation of uncertain submissions. Reopening one SQLite database in the same process does not test recovery after loss of the wallet. Never resubmit an uncertain withdrawal. No production line estimate is implied.
+The processes share an OS account and checkout. **IPC demonstrates an interface, without security isolation.** Deploy trusted code and state separately with authenticated, bounded requests and independent approvals. This example assumes a signed deposit is confirmed. Production needs a trusted confirmed and unspent outpoint check, recoverable unique child entropy per vault (for Ledger compatibility use its BIP-85 derivation), rollback-resistant records across replicas and recovery, and a hardened cryptographic runtime. The demo uses random child entropy, keeps keys in JavaScript memory and deletes temporary databases on exit. It provides no secure erasure or side-channel guarantees.
 
-[MIT license](LICENSE). Dependencies retain their respective licenses.
+`npm test` type-checks, runs the offline flow and tests Ledger public vectors, script layout, altered spends, malformed selections, conflicting claims and database reopen. One [isolated test](test/disclosure.test.mjs) mocks puzzle verification to exercise signing, journal failure and deterministic retries. The demo itself uses the real verifier. A successful real solve, hardware interaction, Bitcoin Core acceptance, broadcast and settlement remain untested. This is an unaudited reference implementation.
+
+Original demo code is [MIT](LICENSE). See [Ledger attribution and licenses](THIRD_PARTY_NOTICES.md).
