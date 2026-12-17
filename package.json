@@ -1,0 +1,28 @@
+{
+  "name": "qsb-sdk-demo",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@scure/base": "^2.4.0",
+    "@scure/btc-signer": "^2.4.1",
+    "@starknet-innovation/qsb-sdk": "https://github.com/starknet-innovation/qsb-app/releases/download/sdk-v0.1.0-rc.1/starknet-innovation-qsb-sdk-0.1.0-rc.1.tgz",
+    "@starknetfoundation/krusty-kms-wasm": "^4.2.0",
+    "bip322-js": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
+  },
+  "scripts": {
+    "demo": "QSB_NETWORK=mainnet tsx demo.ts",
+    "test": "tsc && npm run demo && QSB_NETWORK=mainnet tsx --test checks.test.ts",
+    "quote": "QSB_NETWORK=mainnet tsx quote.ts",
+    "count": "node count.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
