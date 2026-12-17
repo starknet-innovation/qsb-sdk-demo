@@ -82,5 +82,12 @@ export function simulator(address: string, value: bigint) {
     if (route === "/jobs/" + solved?.jobId + "/solved-result") return Response.json(solved);
     throw new Error("Unsupported demo route " + route);
   };
-  return { transport, fundingTxid: source.id };
+  const chain = {
+    network: async () => "main",
+    async unspentOutput(txid: string, vout: number) {
+      if (!vault?.funding || vault.funding.txid !== txid || vout !== 0) return null;
+      return { confirmations: 1, coinbase: false, script: hex.decode(vault.scriptHex), amount: BigInt(vault.funding.value) };
+    },
+  };
+  return { transport, fundingTxid: source.id, chain };
 }

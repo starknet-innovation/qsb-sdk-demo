@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hex } from "@scure/base";
-import { p2wpkh } from "@scure/btc-signer";
+import { WIF, p2wpkh } from "@scure/btc-signer";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { wallet } from "./wallet.js";
 import { depositSigner } from "./signer.js";
@@ -22,15 +21,16 @@ try {
   const key = secp256k1.utils.randomSecretKey();
   const destination = p2wpkh(secp256k1.getPublicKey(key)).address;
   const amount = 200_000n, value = 300_000n, feeRate = "2";
-  const { transport, fundingTxid } = simulator(destination, value);
-  const credentials = await login(transport, destination, hex.encode(key));
+  const { transport, fundingTxid, chain } = simulator(destination, value);
+  const credentials = await login(transport, destination, WIF().encode(key));
   console.log("1. Local BIP-322 sign-in verified.");
 
   let txid: string | undefined;
   let withdrawalFee: bigint | undefined;
-  const { descriptor, custody } = await createVault(manager.authorizations, () => {
-    assert(txid && withdrawalFee);
-    return { txid, amount, destination, fee: withdrawalFee };
+  const { descriptor, custody } = await createVault({
+    store: manager.authorizations, chain,
+    approve: async review => review.txid === txid && review.amount === amount &&
+      review.destination === destination && review.fee === withdrawalFee,
   });
   const approval = { txid: fundingTxid, value, amount, scriptHex: descriptor.scriptHex, fee: -1n };
   const signer = depositSigner(key, approval);
@@ -65,7 +65,7 @@ try {
   console.log("4. Reopened SQLite, resumed the same job and refused a conflicting intent.");
 
   await assert.rejects(resumed.withdraw(job.id, () => false), /PQB (candidate failed CPU|solution failed public) verification/);
-  assert.equal(await manager.authorizations.get("manager:" + descriptor.scriptHash + ":digest"), undefined);
+  assert.equal(await manager.authorizations.get("qsb-custody:mainnet:" + descriptor.scriptHash + ":digest"), undefined);
   console.log("5. The public SDK rejected the simulated solve before disclosure. No GPU or broadcast.");
 } finally {
   manager.db.close();

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 
 const groups = {
-  providers: ["credentials.ts", "signer.ts", "journal.ts", "pending.ts", "custody.ts", "descriptor.ts", "witness.ts"],
+  providers: ["credentials.ts", "signer.ts", "journal.ts", "pending.ts", "custody.ts"],
   integration: ["wallet.ts", "demo.ts"],
   simulator: ["simulator.ts"],
   extras: ["checks.test.ts", "quote.ts", "count.mjs"],

@@ -1,9 +1,9 @@
-import { signBip322Simple } from "@starknetfoundation/krusty-kms-wasm";
+import { Signer } from "bip322-js";
 import type { Credentials } from "@starknet-innovation/qsb-sdk";
 
 export const origin = "http://127.0.0.1:8787";
 
-export async function login(transport: typeof fetch, address: string, keyHex: string): Promise<Credentials> {
+export async function login(transport: typeof fetch, address: string, wif: string): Promise<Credentials> {
   async function post(path: string, body: object) {
     const response = await transport(origin + "/v1/auth/" + path, {
       method: "POST", redirect: "error", headers: { "Content-Type": "application/json" },
@@ -23,7 +23,7 @@ export async function login(transport: typeof fetch, address: string, keyHex: st
     "This signature authorizes this session only. It does not authorize a Bitcoin transaction.",
   ].join("\n");
   if (message !== expected) throw new Error("Unexpected sign-in message");
-  const { token } = await post("verify", { id, signature: signBip322Simple(keyHex, address, expected, true) });
+  const { token } = await post("verify", { id, signature: Signer.sign(wif, address, expected) });
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("Invalid session");
   return { get: async () => token };
 }
