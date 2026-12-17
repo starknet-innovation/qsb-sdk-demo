@@ -2,6 +2,8 @@
 
 **246 lines of new TypeScript run inside the demo KMS.** That includes 142 lines of PQB logic, 29 lines of one-time state and 75 lines connecting them to custody policy and a process boundary. A separate host runs the public [QSB SDK](https://github.com/starknet-innovation/qsb-app/releases/tag/sdk-v0.1.0-rc.1) and [custody adapter](https://github.com/starknet-innovation/qsb-custody/releases/tag/v0.1.0-rc.1). No Krusty, Rust, hardware or sibling repository is required.
 
+[View the architecture diagram and KMS request flow](docs/architecture.md)
+
 ## Run locally
 
 Use Node.js 22.19 or 24 and npm in a POSIX shell. Installation fetches two public GitHub release tarballs and npm packages. Node may warn about experimental SQLite, type stripping and test mocks.
