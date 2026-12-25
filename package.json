@@ -8,7 +8,7 @@
     "@scure/base": "^2.4.0",
     "@scure/btc-signer": "^2.4.1",
     "@starknet-innovation/qsb-custody": "https://github.com/starknet-innovation/qsb-custody/releases/download/v0.1.0-rc.1/starknet-innovation-qsb-custody-0.1.0-rc.1.tgz",
-    "@starknet-innovation/qsb-sdk": "https://github.com/starknet-innovation/qsb-app/releases/download/sdk-v0.1.0-rc.1/starknet-innovation-qsb-sdk-0.1.0-rc.1.tgz",
+    "@starknet-innovation/qsb-sdk": "https://github.com/starknet-innovation/qsb-app/releases/download/sdk-v0.1.0-rc.2/starknet-innovation-qsb-sdk-0.1.0-rc.2.tgz",
     "bip322-js": "^4.0.0"
   },
   "devDependencies": {
@@ -18,8 +18,9 @@
   },
   "scripts": {
     "demo": "node --experimental-strip-types kms/run.ts && npm run replay",
+    "demo:2of3": "node --experimental-strip-types kms/run.ts 2of3",
     "replay": "QSB_NETWORK=mainnet tsx replay.ts",
-    "test": "tsc && npm run demo && QSB_NETWORK=mainnet tsx --test checks.test.ts && node --experimental-strip-types --experimental-test-module-mocks --test test/*.test.*",
+    "test": "tsc && npm run demo && npm run demo:2of3 && QSB_NETWORK=mainnet tsx --test checks.test.ts && node --experimental-strip-types --experimental-test-module-mocks --test test/*.test.*",
     "quote": "QSB_NETWORK=mainnet tsx quote.ts",
     "count": "node --experimental-strip-types count.mjs"
   },

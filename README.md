@@ -1,6 +1,6 @@
 # QSB reference wallet for a Bitcoin custodian
 
-**248 lines of new TypeScript run inside the demo KMS.** That includes 144 lines of PQB logic, 29 lines of one-time state and 75 lines connecting them to custody policy and a process boundary. A separate host runs the public [QSB SDK](https://github.com/starknet-innovation/qsb-app/releases/tag/sdk-v0.1.0-rc.1) and [custody adapter](https://github.com/starknet-innovation/qsb-custody/releases/tag/v0.1.0-rc.1). No Krusty, Rust, hardware or sibling repository is required.
+**319 lines of new TypeScript run inside the demo KMS.** That includes 155 lines of PQB logic, 36 lines for the optional 2-of-3 gate, 29 lines of one-time state and 99 lines connecting them to custody policy and a process boundary. A separate host runs the public [QSB SDK](https://github.com/starknet-innovation/qsb-app/releases/tag/sdk-v0.1.0-rc.2) and [custody adapter](https://github.com/starknet-innovation/qsb-custody/releases/tag/v0.1.0-rc.1). No Krusty, Rust, hardware or sibling repository is required.
 
 [View the architecture diagram and KMS request flow](docs/architecture.md)
 
@@ -13,6 +13,7 @@ git clone https://github.com/starknet-innovation/qsb-sdk-demo.git
 cd qsb-sdk-demo
 npm ci
 npm run demo
+npm run demo:2of3
 npm run count
 npm test
 ```
@@ -41,6 +42,21 @@ The optional `npm run quote` makes **live read-only** requests for public mainne
 
 This vault's keys were held on a Ledger, not by this demo's KMS. The replay takes the ECDSA signature and the released secrets from the chain, so it shows verification and assembly, not signing. It does not run the search, contact the service or broadcast. The transactions come from the AWS Public Blockchain dataset (`s3://aws-public-blockchain/v1.0/btc/transactions/`). The block numbers are recorded, not checked offline.
 
+## 2-of-3 vault
+
+`npm run demo:2of3` runs the same flow with a vault that also needs two of three co-signers, enforced by Bitcoin script. It uses the SDK's `native` policy and implements `ExternalCustody` directly in [quorum.ts](quorum.ts), because the custody adapter covers single-key vaults only. The run shows that:
+
+- the SDK registers the vault and pins its policy in the authorization journal;
+- a co-signer refuses a changed payout, and the KMS refuses one, repeated, misordered or extra signatures;
+- two valid signatures alone release nothing from the vault seed;
+- the SDK rejects the simulated solution before any co-signer is asked.
+
+**It stops there. No solved 2-of-3 withdrawal has been recorded, so none is replayed.** An [isolated test](test/quorum.test.mjs) replaces the puzzle check to exercise approval, quorum, one-time disclosure and assembly. It pins the script and witness to the output of the qsb-app generator and assembler. Neither has run through Bitcoin Core.
+
+The three co-signers here share the KMS process. In production each needs its own device, key and approval record. The quorum protects the ECDSA keys only: the PQB seed still has a single holder.
+
+For an MPC vault, the SDK takes `{ kind: "mpc", groupKey }` instead. The script keeps the single-key layout, and your MPC provider returns one signature under the group key. This demo has no MPC sample.
+
 ## Review scope
 
 | Inside the KMS | Source | Nonblank lines |
@@ -48,13 +64,14 @@ This vault's keys were held on a Ledger, not by this demo's KMS. The replay take
 | Secret derivation, menu points and commitments | [derive.ts](kms/derive.ts) | 30 |
 | Ledger v1 layout, digest and serialization | [format.ts](kms/format.ts) | 49 |
 | Independent puzzle checks | [puzzles.ts](kms/puzzles.ts) | 29 |
-| Spend reconstruction, signature and disclosure | [authorize.ts](kms/authorize.ts) | 36 |
+| Spend reconstruction, signature and disclosure | [authorize.ts](kms/authorize.ts) | 47 |
+| 2-of-3 script, co-signers and quorum check | [cosign.ts](kms/cosign.ts) | 36 |
 | Atomic funding and disclosure record | [record.ts](kms/record.ts) | 29 |
-| Command handling and fixed approval policy | [service.ts](kms/service.ts) | 55 |
-| Parent process and IPC | [run.ts](kms/run.ts) | 20 |
-| **New integration** | | **248** |
+| Command handling and fixed approval policy | [service.ts](kms/service.ts) | 78 |
+| Parent process and IPC | [run.ts](kms/run.ts) | 21 |
+| **New integration** | | **319** |
 | Simulated Bitcoin wallet, including its deposit policy and sign-in | [bitcoin.ts](kms/bitcoin.ts) | 55 |
-| **All trusted demo source** | | **303** |
+| **All trusted demo source** | | **374** |
 
 | Outside the KMS | Source | Nonblank lines |
 |---|---|---:|
@@ -69,9 +86,9 @@ This vault's keys were held on a Ledger, not by this demo's KMS. The replay take
 | Offline API and chain simulator | [simulator.ts](simulator.ts) | 91 |
 | **All host demo source** | | **342** |
 
-The two processes total **645 lines** from scratch. Excluding both simulators leaves **499**. These counts measure this implementation. A custodian should also review any changes needed in its existing Bitcoin signer, especially the vault script, change, fee and authentication checks in `bitcoin.ts`. If the KMS already provides equivalent policy, transport and atomic storage, the four PQB files are the 144-line starting point.
+The two processes total **716 lines** from scratch. Excluding both simulators leaves **570**. These counts measure this implementation. A custodian should also review any changes needed in its existing Bitcoin signer, especially the vault script, change, fee and authentication checks in `bitcoin.ts`. If the KMS already provides equivalent policy, transport and atomic storage, the four PQB files are the 155-line starting point.
 
-[The counter](count.mjs) counts physical nonblank lines including imports, types, comments and braces. Shared format code counts once inside. The mainnet replay (100), tests (158), optional quote (5) and counting tool (59) are separate. Configuration, lockfile, fixtures, licenses and dependencies are excluded from source totals. The **4,696-byte [script template](kms/template.bin)** is trusted data and needs review too.
+[The counter](count.mjs) counts physical nonblank lines including imports, types, comments and braces. Shared format code counts once inside. The mainnet replay (100), 2-of-3 host sample (127), tests (249), optional quote (5) and counting tool (61) are separate. Configuration, lockfile, fixtures, licenses and dependencies are excluded from source totals. The **4,696-byte [script template](kms/template.bin)** is trusted data and needs review too.
 
 ### Dependencies inside custody
 

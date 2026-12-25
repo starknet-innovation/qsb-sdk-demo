@@ -6,7 +6,7 @@ import type { Command, service } from "./kms/service.ts";
 
 // One outstanding request at a time. The KMS accepts only JSON and never imports this client.
 type Public = Extract<ReturnType<ReturnType<typeof service>>, { address: string }>;
-type Reveal = Extract<ReturnType<ReturnType<typeof service>>, { digest: string }>;
+type Reveal = Extract<ReturnType<ReturnType<typeof service>>, { cosignature: string }>;
 let pending = false;
 export function call<T>(command: Command): Promise<T> {
   if (pending || !process.send) throw new Error("KMS unavailable");
