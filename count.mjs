@@ -29,6 +29,7 @@ const host = group("Host integration", "credentials.ts signer.ts custody.ts jour
 const sim = group("Offline service", "simulator.ts");
 console.log("All host source in demo", host + sim);
 console.log("Total demo", core + journal + glue + btc + host + sim);
+group("Mainnet replay", "replay.ts witness.ts");
 group("Optional quote", "quote.ts");
 group("Tests", "checks.test.ts test/kms.test.ts test/disclosure.test.mjs");
 group("Measurement", "count.mjs");
