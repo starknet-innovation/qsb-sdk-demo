@@ -17,7 +17,8 @@
     "typescript": "5.9"
   },
   "scripts": {
-    "demo": "node --experimental-strip-types kms/run.ts",
+    "demo": "node --experimental-strip-types kms/run.ts && npm run replay",
+    "replay": "QSB_NETWORK=mainnet tsx replay.ts",
     "test": "tsc && npm run demo && QSB_NETWORK=mainnet tsx --test checks.test.ts && node --experimental-strip-types --experimental-test-module-mocks --test test/*.test.*",
     "quote": "QSB_NETWORK=mainnet tsx quote.ts",
     "count": "node --experimental-strip-types count.mjs"

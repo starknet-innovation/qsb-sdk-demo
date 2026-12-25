@@ -1,6 +1,6 @@
 # Reference wallet architecture
 
-A custodian with a Bitcoin signer adds **246 lines of trusted TypeScript** in this demo. The host can prepare a spend and search for a solution. The KMS independently decides whether to sign or disclose one-time witness material.
+A custodian with a Bitcoin signer adds **248 lines of trusted TypeScript** in this demo. The host can prepare a spend and search for a solution. The KMS independently decides whether to sign or disclose one-time witness material.
 
 ```mermaid
 flowchart TB
@@ -11,10 +11,10 @@ flowchart TB
         wallet <--> jobs
         wallet <--> client
     end
-    subgraph kms["Trusted KMS · 246 new lines"]
+    subgraph kms["Trusted KMS · 248 new lines"]
         policy["Command handling, approval policy and IPC · 75 lines"]
         btc["Existing Bitcoin signer<br/>55-line stand-in"]
-        pqb["PQB extension · 142 lines<br/>Derivation, spend checks and disclosure"]
+        pqb["PQB extension · 144 lines<br/>Derivation, spend checks and disclosure"]
         state[("Funding and disclosure journal<br/>29 lines")]
         policy --> btc
         policy --> pqb
