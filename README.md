@@ -39,7 +39,7 @@ The optional `npm run quote` makes **live read-only** requests for public mainne
 3. Rebuilds the 1,457-byte vault authorization from the solution and the released material, and compares it with the confirmed one byte for byte.
 4. Runs the public SDK's witness verifier on the result. Changing the payout by one satoshi fails both checks.
 
-This vault's keys were held on a Ledger, not by this demo's KMS. The replay takes the ECDSA signature and the released secrets from the chain, so it shows verification and assembly, not signing. It does not run the search, contact the service or broadcast. The transactions come from the [AWS Public Blockchain dataset](https://registry.opendata.aws/aws-public-blockchain/). The block numbers are recorded, not checked offline.
+This vault's keys were held on a Ledger, not by this demo's KMS. The replay takes the ECDSA signature and the released secrets from the chain, so it shows verification and assembly, not signing. It does not run the search, contact the service or broadcast. The transactions come from the AWS Public Blockchain dataset (`s3://aws-public-blockchain/v1.0/btc/transactions/`). The block numbers are recorded, not checked offline.
 
 ## Review scope
 
