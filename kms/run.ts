@@ -6,9 +6,10 @@ import { service, type Command } from "./service.ts";
 
 // Separate runtimes for inspection, not an OS security sandbox.
 const dir = mkdtempSync(join(tmpdir(), "qsb-kms-"));
+const quorum = process.argv[2] === "2of3";
 try {
-  const dispatch = service(join(dir, "vault.db"));
-  const host = fork(new URL("../demo.ts", import.meta.url), [], {
+  const dispatch = service(join(dir, "vault.db"), quorum);
+  const host = fork(new URL(quorum ? "../quorum-demo.ts" : "../demo.ts", import.meta.url), [], {
     execArgv: ["--import", "tsx"], env: { QSB_NETWORK: "mainnet" }, serialization: "json",
   });
   host.on("message", (command: Command) => {

@@ -100,7 +100,7 @@ test("KMS exposes only public fields and refuses withdrawal without funding", ()
   try {
     const dispatch = service(join(dir, "vault.db"));
     assert.deepEqual(Object.keys(dispatch({ op: "public" })).sort(),
-      ["address","funded","points","publicKey","root","script","scriptHash","source","status"]);
+      ["address","cosigners","funded","points","publicKey","root","script","scriptHash","source","status"]);
     assert.throws(() => dispatch({ op: "withdraw", proposal: {} as never }));
     assert.throws(() => dispatch({ op: "export" } as never));
   } finally { rmSync(dir, { recursive: true, force: true }); }

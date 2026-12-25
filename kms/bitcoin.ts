@@ -46,7 +46,7 @@ export function bitcoin() {
       check(input.witnessUtxo?.amount === 300000n && encode(input.witnessUtxo.script) === encode(script));
       const funding = tx.getOutput(0), change = tx.getOutput(1);
       check(funding.amount === 200000n && encode(funding.script!) === encode(vault));
-      check(encode(change.script!) === encode(script) && change.amount === 90366n);
+      check(encode(change.script!) === encode(script) && change.amount === 100000n - 2n * BigInt(vault.length + 121));
       check(tx.signIdx(key, 0));
       const signed = base64.encode(tx.toPSBT());
       tx.finalize();
